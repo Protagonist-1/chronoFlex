@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register — ChronoFlex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+
+<div class="auth-bg">
+  <div class="chess-pattern"></div>
+</div>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <!-- Home button -->
+    <a href="/" class="home-btn" title="Back to Home">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
+    </a>
+
+    <!-- Logo -->
+    <div class="auth-logo">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="ChronoFlex">
+      <div class="auth-logo-text">
+        <span class="chrono">Chrono</span><span class="flex">Flex</span>
+      </div>
+    </div>
+
+    <h2 class="auth-title">Create Account</h2>
+    <p class="auth-subtitle">Join the ChronoFlex community</p>
+
+    <div id="error-msg" class="auth-error hidden"></div>
+
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="email" class="auth-input" placeholder="you@example.com" autocomplete="email">
+    </div>
+
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <input type="password" id="password" class="auth-input" placeholder="Minimum 6 characters">
+        <button class="eye-btn" onclick="togglePwd('password', this)">👁</button>
+      </div>
+      <div class="password-strength" id="strengthBar">
+        <div class="strength-fill" id="strengthFill"></div>
+      </div>
+      <span class="strength-label" id="strengthLabel"></span>
+    </div>
+
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <div class="input-wrap">
+        <input type="password" id="confirm_password" class="auth-input" placeholder="Repeat your password">
+        <button class="eye-btn" onclick="togglePwd('confirm_password', this)">👁</button>
+      </div>
+    </div>
+
+    <button class="auth-btn primary" id="registerBtn" onclick="doRegister()">
+      <span class="btn-label">Create Account</span>
+      <span class="btn-loader hidden">⟳</span>
+    </button>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <div id="g_id_onload"
+         data-client_id="{{ google_client_id }}"
+         data-callback="handleGoogleRegister"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin" data-type="standard" data-size="large"
+         data-theme="filled_black" data-text="signup_with"
+         data-shape="rectangular" style="display:flex;justify-content:center;">
+    </div>
+
+    <p class="auth-footer">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+async function doRegister() {
+  const btn   = document.getElementById('registerBtn');
+  const label = btn.querySelector('.btn-label');
+  const loader= btn.querySelector('.btn-loader');
+  label.classList.add('hidden'); loader.classList.remove('hidden');
+  btn.disabled = true;
+
+  const email            = document.getElementById('email').value.trim();
+  const password         = document.getElementById('password').value;
+  const confirm_password = document.getElementById('confirm_password').value;
+  const errEl            = document.getElementById('error-msg');
+  errEl.classList.add('hidden');
+
+  try {
+    const res  = await fetch('/register', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({email, password, confirm_password})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      window.location.href = '/choose-username';
+    } else {
+      errEl.textContent = data.msg;
+      errEl.classList.remove('hidden');
+    }
+  } catch(e) {
+    errEl.textContent = 'Network error.';
+    errEl.classList.remove('hidden');
+  }
+  label.classList.remove('hidden'); loader.classList.add('hidden');
+  btn.disabled = false;
+}
+
+async function handleGoogleRegister(response) {
+  const res  = await fetch('/google-auth', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({credential: response.credential})
+  });
+  const data = await res.json();
+  if (data.ok) window.location.href = data.redirect;
+  else {
+    const errEl = document.getElementById('error-msg');
+    errEl.textContent = data.msg; errEl.classList.remove('hidden');
+  }
+}
+
+function triggerGoogle() {
+  if (window.google) google.accounts.id.prompt();
+}
+
+function togglePwd(id, btn) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁' : '🙈';
+}
+
+// Password strength meter
+document.getElementById('password').addEventListener('input', function() {
+  const v = this.value;
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  let score = 0;
+  if (v.length >= 6)  score++;
+  if (v.length >= 10) score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/[0-9]/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  const pct = (score / 5) * 100;
+  fill.style.width = pct + '%';
+  const colors = ['#E5484D','#f97316','#F59E0B','#19C37D','#4F8CFF'];
+  const labels = ['Very Weak','Weak','Fair','Strong','Very Strong'];
+  fill.style.background = colors[score-1] || '#333';
+  label.textContent = labels[score-1] || '';
+  label.style.color  = colors[score-1] || '#888';
+});
+</script>
+</body>
+</html>

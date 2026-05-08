@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — ChronoFlex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+
+<div class="auth-bg">
+  <div class="chess-pattern"></div>
+</div>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <!-- Home button -->
+    <a href="/" class="home-btn" title="Back to Home">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 21 9 12 15 12 15 21"/></svg>
+    </a>
+
+    <!-- Logo -->
+    <div class="auth-logo">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="ChronoFlex">
+      <div class="auth-logo-text">
+        <span class="chrono">Chrono</span><span class="flex">Flex</span>
+      </div>
+    </div>
+
+    <h2 class="auth-title">Welcome Back</h2>
+    <p class="auth-subtitle">Sign in to your account</p>
+
+    <div id="error-msg" class="auth-error hidden"></div>
+
+    <div class="form-group">
+      <label>Email or Username</label>
+      <input type="text" id="identifier" class="auth-input" placeholder="Enter email or username" autocomplete="username">
+    </div>
+
+    <div class="form-group">
+      <label>Password</label>
+      <div class="input-wrap">
+        <input type="password" id="password" class="auth-input" placeholder="Enter password" autocomplete="current-password">
+        <button class="eye-btn" onclick="togglePwd('password', this)">👁</button>
+      </div>
+    </div>
+
+    <button class="auth-btn primary" id="loginBtn" onclick="doLogin()">
+      <span class="btn-label">Sign In</span>
+      <span class="btn-loader hidden">⟳</span>
+    </button>
+
+    <div class="auth-divider"><span>or</span></div>
+
+    <div id="g_id_onload"
+         data-client_id="{{ google_client_id }}"
+         data-callback="handleGoogleLogin"
+         data-auto_prompt="false">
+    </div>
+    <div class="g_id_signin" data-type="standard" data-size="large"
+         data-theme="filled_black" data-text="signin_with"
+         data-shape="rectangular" data-logo_alignment="left"
+         style="display:flex;justify-content:center;">
+    </div>
+    <!-- Fallback Google button if GSI not loaded -->
+
+
+    <p class="auth-footer">Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a></p>
+  </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const GOOGLE_CLIENT_ID = "{{ google_client_id }}";
+
+async function doLogin() {
+  const btn   = document.getElementById('loginBtn');
+  const label = btn.querySelector('.btn-label');
+  const loader= btn.querySelector('.btn-loader');
+  label.classList.add('hidden'); loader.classList.remove('hidden');
+  btn.disabled = true;
+
+  const identifier = document.getElementById('identifier').value.trim();
+  const password   = document.getElementById('password').value;
+  const errEl      = document.getElementById('error-msg');
+  errEl.classList.add('hidden');
+
+  try {
+    const res  = await fetch('/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({identifier, password})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      window.location.href = data.redirect;
+    } else {
+      errEl.textContent = data.msg;
+      errEl.classList.remove('hidden');
+    }
+  } catch(e) {
+    errEl.textContent = 'Network error. Please try again.';
+    errEl.classList.remove('hidden');
+  }
+  label.classList.remove('hidden'); loader.classList.add('hidden');
+  btn.disabled = false;
+}
+
+async function handleGoogleLogin(response) {
+  const res  = await fetch('/google-auth', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({credential: response.credential})
+  });
+  const data = await res.json();
+  if (data.ok) window.location.href = data.redirect;
+  else {
+    const errEl = document.getElementById('error-msg');
+    errEl.textContent = data.msg;
+    errEl.classList.remove('hidden');
+  }
+}
+
+function triggerGoogle() {
+  if (window.google) google.accounts.id.prompt();
+}
+
+function togglePwd(id, btn) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+  btn.textContent = el.type === 'password' ? '👁' : '🙈';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+</script>
+</body>
+</html>

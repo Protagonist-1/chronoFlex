@@ -1,0 +1,42 @@
+# Environment variables (NEVER upload — contains secrets & API keys)
+.env
+
+# Python virtual environment
+venv/
+env/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Unused/personal notes
+"yet to include.txt"
+
+# Dev/test scripts — not needed to run the app
+game.py
+main.py
+evaluate_metrics.py
+
+# Unused logo asset
+static/logo3 - np use.png
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/

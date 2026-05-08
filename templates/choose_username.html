@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choose Username — ChronoFlex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head>
+<body>
+
+<div class="auth-bg">
+  <div class="chess-pattern"></div>
+</div>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="auth-logo">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="ChronoFlex">
+      <div class="auth-logo-text">
+        <span class="chrono">Chrono</span><span class="flex">Flex</span>
+      </div>
+    </div>
+
+    <h2 class="auth-title">Choose Your Username</h2>
+    <p class="auth-subtitle">This is how other players will see you</p>
+
+    <!-- Suggested username -->
+    <div class="suggested-box">
+      <div class="suggested-label">✨ Suggested Username</div>
+      <div class="suggested-name" id="suggestedName">{{ suggested }}</div>
+      <div class="suggested-status avail">Available ✅</div>
+      <button class="use-suggested-btn" onclick="useSuggested()">Use this username</button>
+    </div>
+
+    <div class="auth-divider"><span>or choose your own</span></div>
+
+    <div class="form-group">
+      <label>Custom Username</label>
+      <div class="input-wrap">
+        <input type="text" id="username" class="auth-input" placeholder="letters, numbers, underscores"
+               autocomplete="off" oninput="checkUsername(this.value)">
+        <span class="check-spinner hidden" id="checkSpinner">⟳</span>
+      </div>
+      <div class="username-status" id="usernameStatus"></div>
+    </div>
+
+    <div id="error-msg" class="auth-error hidden"></div>
+
+    <button class="auth-btn primary" id="confirmBtn" onclick="confirmUsername()" disabled>
+      <span class="btn-label">Confirm Username →</span>
+      <span class="btn-loader hidden">⟳</span>
+    </button>
+
+  </div>
+</div>
+
+<script>
+const SUGGESTED = "{{ suggested }}";
+let   currentUsername = "";
+let   checkTimer = null;
+let   usernameValid = false;
+
+function useSuggested() {
+  document.getElementById('username').value = SUGGESTED;
+  currentUsername  = SUGGESTED;
+  usernameValid    = true;
+  const status     = document.getElementById('usernameStatus');
+  status.textContent = 'Available ✅';
+  status.className   = 'username-status avail';
+  document.getElementById('confirmBtn').disabled = false;
+}
+
+function checkUsername(val) {
+  const status  = document.getElementById('usernameStatus');
+  const spinner = document.getElementById('checkSpinner');
+  const btn     = document.getElementById('confirmBtn');
+  usernameValid = false;
+  btn.disabled  = true;
+
+  clearTimeout(checkTimer);
+  if (!val || val.length < 3) {
+    status.textContent = val ? 'Too short (min 3 characters)' : '';
+    status.className   = 'username-status error';
+    return;
+  }
+  spinner.classList.remove('hidden');
+  checkTimer = setTimeout(async () => {
+    try {
+      const res  = await fetch(`/check-username?username=${encodeURIComponent(val)}`);
+      const data = await res.json();
+      spinner.classList.add('hidden');
+      status.textContent = data.msg;
+      if (data.available) {
+        status.className = 'username-status avail';
+        currentUsername  = val;
+        usernameValid    = true;
+        btn.disabled     = false;
+      } else {
+        status.className = 'username-status error';
+      }
+    } catch {
+      spinner.classList.add('hidden');
+    }
+  }, 500);
+}
+
+async function confirmUsername() {
+  const btn   = document.getElementById('confirmBtn');
+  const label = btn.querySelector('.btn-label');
+  const loader= btn.querySelector('.btn-loader');
+  const errEl = document.getElementById('error-msg');
+  label.classList.add('hidden'); loader.classList.remove('hidden');
+  btn.disabled = true; errEl.classList.add('hidden');
+
+  const username = document.getElementById('username').value.trim() || currentUsername;
+  try {
+    const res  = await fetch('/choose-username', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      window.location.href = data.redirect;
+    } else {
+      errEl.textContent = data.msg;
+      errEl.classList.remove('hidden');
+    }
+  } catch {
+    errEl.textContent = 'Network error.';
+    errEl.classList.remove('hidden');
+  }
+  label.classList.remove('hidden'); loader.classList.add('hidden');
+  btn.disabled = !usernameValid;
+}
+</script>
+</body>
+</html>

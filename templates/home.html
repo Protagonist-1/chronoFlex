@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChronoFlex — Adaptive Chess AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body>
+
+<!-- background decorations (fixed, behind everything) -->
+<div class="hero-grid"   aria-hidden="true"></div>
+<div class="orb orb-1"  aria-hidden="true"></div>
+<div class="orb orb-2"  aria-hidden="true"></div>
+<div class="float-pieces" aria-hidden="true">
+  <span class="fp fp-1">♜</span>
+  <span class="fp fp-2">♞</span>
+  <span class="fp fp-3">♝</span>
+  <span class="fp fp-4">♛</span>
+  <span class="fp fp-5">♟</span>
+  <span class="fp fp-6">♚</span>
+</div>
+
+<!-- ══════════════════════════════════
+     NAV
+══════════════════════════════════ -->
+<nav class="nav" id="nav">
+  <a class="nav-logo" href="#">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="logo" class="nav-logo-img">
+    <span class="nav-logo-text"><span class="c">Chrono</span><span class="f">Flex</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="/login"    class="nav-link">Login</a>
+    <a href="/register" class="nav-cta">Register</a>
+  </div>
+</nav>
+
+
+<!-- ══════════════════════════════════
+     HERO
+══════════════════════════════════ -->
+<section class="hero">
+
+  <!-- LEFT: text content -->
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      AI-Powered · Adaptive · Real-time
+    </div>
+
+    <h1 class="hero-title">
+      Chess that
+      <span class="title-line-2">
+        <span class="typed-wrapper">
+          <span class="typed" id="typed"></span>
+          <span class="cursor">|</span>
+        </span>
+      </span>
+      to your level.
+    </h1>
+
+    <p class="hero-sub">
+      ChronoFlex reads your moves and recalibrates its strength in real time —
+      so every game feels like the right challenge, not too easy, not impossible.
+    </p>
+
+    <div class="hero-btns">
+      <a href="/login"    class="btn-primary">Play Now</a>
+      <a href="/register" class="btn-ghost">Create Account</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hstat">
+        <span class="hstat-n">3</span>
+        <span class="hstat-l">Difficulty Modes</span>
+      </div>
+      <div class="hstat-div"></div>
+      <div class="hstat">
+        <span class="hstat-n">Real‑time</span>
+        <span class="hstat-l">AI Adaptation</span>
+      </div>
+      <div class="hstat-div"></div>
+      <div class="hstat">
+        <span class="hstat-n">Full</span>
+        <span class="hstat-l">Game Analysis</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: chessboard — no wrapper div, board floats directly -->
+  <div class="hero-board" aria-hidden="true">
+    <!--
+      board-preview IS the board container.
+      No extra dark background box — just the 8×8 grid + AI bar.
+      Cell classes: dark/light = square colour
+                    lowercase  = black piece
+                    uppercase  = white piece
+    -->
+    <div class="board-preview">
+
+      <!-- rank 8 (top) -->
+      <div class="bp-row">
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark r">♜</div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark k">♚</div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light r">♜</div>
+      </div>
+
+      <!-- rank 7 -->
+      <div class="bp-row">
+        <div class="bp-cell light p">♟</div>
+        <div class="bp-cell dark p">♟</div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light b">♝</div>
+        <div class="bp-cell dark p">♟</div>
+        <div class="bp-cell light p">♟</div>
+        <div class="bp-cell dark p">♟</div>
+      </div>
+
+      <!-- rank 6 -->
+      <div class="bp-row">
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark n">♞</div>
+        <div class="bp-cell light p">♟</div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light n">♞</div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+      </div>
+
+      <!-- rank 5 -->
+      <div class="bp-row">
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light p">♟</div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+      </div>
+
+      <!-- rank 4 -->
+      <div class="bp-row">
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light P">♙</div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+      </div>
+
+      <!-- rank 3 -->
+      <div class="bp-row">
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark N">♘</div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light P">♙</div>
+        <div class="bp-cell dark B">♗</div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+      </div>
+
+      <!-- rank 2 -->
+      <div class="bp-row">
+        <div class="bp-cell dark P">♙</div>
+        <div class="bp-cell light P">♙</div>
+        <div class="bp-cell dark P">♙</div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light P">♙</div>
+        <div class="bp-cell dark P">♙</div>
+        <div class="bp-cell light P">♙</div>
+      </div>
+
+      <!-- rank 1 (bottom) -->
+      <div class="bp-row">
+        <div class="bp-cell light R">♖</div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light B">♗</div>
+        <div class="bp-cell dark Q">♕</div>
+        <div class="bp-cell light K">♔</div>
+        <div class="bp-cell dark"></div>
+        <div class="bp-cell light"></div>
+        <div class="bp-cell dark R">♖</div>
+      </div>
+
+      <!-- AI thinking bar — flush bottom -->
+      <div class="ai-thinking">
+        <span class="ai-dot"></span>
+        <span class="ai-dot"></span>
+        <span class="ai-dot"></span>
+        <span class="ai-label">AI thinking…</span>
+      </div>
+
+    </div><!-- /board-preview -->
+  </div><!-- /hero-board -->
+
+</section>
+
+
+<!-- ══════════════════════════════════
+     FEATURES
+══════════════════════════════════ -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-eyebrow">What's inside</span>
+      <h2 class="section-title">Everything a chess player needs.</h2>
+      <p class="section-sub">Built around a single idea — the AI should meet you where you are, not where it wants to be.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feat-card" style="--i:0">
+        <div class="feat-icon">♟</div>
+        <h3>Adaptive Difficulty</h3>
+        <p>The engine recalibrates its randomness every move based on the quality of your play — automatically, no settings needed.</p>
+      </div>
+      <div class="feat-card" style="--i:1">
+        <div class="feat-icon">🧠</div>
+        <h3>AI Learns Your Level</h3>
+        <p>Strong moves tighten the AI. Mistakes loosen it. The loop runs continuously throughout the game, not just at the start.</p>
+      </div>
+      <div class="feat-card" style="--i:2">
+        <div class="feat-icon">📊</div>
+        <h3>Deep Game Analysis</h3>
+        <p>After every game, see your accuracy, blunders, strong moves, and how the AI's difficulty shifted in response to your play.</p>
+      </div>
+      <div class="feat-card" style="--i:3">
+        <div class="feat-icon">⚡</div>
+        <h3>Real-time Prediction</h3>
+        <p>Powered by a transformer-based chess model that evaluates positions and probabilities at the move level, not just game level.</p>
+      </div>
+      <div class="feat-card" style="--i:4">
+        <div class="feat-icon">🎯</div>
+        <h3>Casual & Competitive</h3>
+        <p>Casual mode lets the AI breathe — Competitive mode locks it in. Two completely different experiences in one place.</p>
+      </div>
+      <div class="feat-card" style="--i:5">
+        <div class="feat-icon">📜</div>
+        <h3>Match History</h3>
+        <p>Every game saved. Review your results, accuracy trend, and rating progression all in one clean dashboard.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════
+     HOW IT WORKS
+══════════════════════════════════ -->
+<section class="section section-alt" id="how">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-eyebrow">The loop</span>
+      <h2 class="section-title">How it works.</h2>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h3>Start a match</h3>
+          <p>Pick your side, choose casual or competitive, set an initial difficulty — then hit Start. The board is live.</p>
+        </div>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h3>AI analyses your play</h3>
+          <p>Every move you make is evaluated against the model's best response. Strong moves, good moves, mistakes, and blunders — all classified in real time.</p>
+        </div>
+      </div>
+      <div class="step-arrow">→</div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h3>Difficulty adapts</h3>
+          <p>The AI's randomness parameter shifts up or down each move. If you're playing brilliantly, it gets tighter. If you're struggling, it eases back.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════
+     WHY CHRONOFLEX
+══════════════════════════════════ -->
+<section class="section" id="why">
+  <div class="container">
+    <div class="section-head">
+      <span class="section-eyebrow">The difference</span>
+      <h2 class="section-title">Not your typical chess bot.</h2>
+      <p class="section-sub">Most chess engines give you a fixed ELO and call it difficulty. ChronoFlex does something different.</p>
+    </div>
+
+    <div class="compare-wrap">
+      <div class="compare-col">
+        <div class="compare-header compare-bad"><span>Normal Chess Bot</span></div>
+        <ul class="compare-list">
+          <li class="c-bad"><span class="c-icon">✗</span> Fixed difficulty — never changes mid-game</li>
+          <li class="c-bad"><span class="c-icon">✗</span> Predictable move patterns</li>
+          <li class="c-bad"><span class="c-icon">✗</span> No awareness of your skill</li>
+          <li class="c-bad"><span class="c-icon">✗</span> Win or lose, nothing is measured</li>
+          <li class="c-bad"><span class="c-icon">✗</span> One-size-fits-all experience</li>
+        </ul>
+      </div>
+      <div class="compare-vs">VS</div>
+      <div class="compare-col compare-col-good">
+        <div class="compare-header compare-good">
+          <span class="c-brand">Chrono<span>Flex</span></span>
+        </div>
+        <ul class="compare-list">
+          <li class="c-good"><span class="c-icon">✓</span> Dynamic strength — adjusts every move</li>
+          <li class="c-good"><span class="c-icon">✓</span> Transformer model with move probabilities</li>
+          <li class="c-good"><span class="c-icon">✓</span> Evaluates your move quality in real time</li>
+          <li class="c-good"><span class="c-icon">✓</span> Full post-game analysis with accuracy score</li>
+          <li class="c-good"><span class="c-icon">✓</span> Personalised to exactly how you play</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════
+     CTA
+══════════════════════════════════ -->
+<section class="cta-section">
+  <div class="cta-orb" aria-hidden="true"></div>
+  <div class="container cta-inner">
+    <h2 class="cta-title">Ready to play chess that<br>plays <em>back</em>?</h2>
+    <p class="cta-sub">No engine tricks. No fixed ELO. Just an AI that reads you move by move.</p>
+    <div class="cta-btns">
+      <a href="/login"    class="btn-primary btn-lg">Start Playing</a>
+      <a href="/register" class="btn-ghost  btn-lg">Create Account</a>
+    </div>
+  </div>
+</section>
+
+
+<!-- ══════════════════════════════════
+     FOOTER
+══════════════════════════════════ -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <span class="footer-logo"><span class="c">Chrono</span><span class="f">Flex</span></span>
+      <span class="footer-tag">Adaptive Chess AI — Final Year Project</span>
+    </div>
+    <nav class="footer-links">
+      <a href="#">About</a>
+      <a href="#">GitHub</a>
+      <a href="#">Contact</a>
+      <a href="#">Credits</a>
+    </nav>
+  </div>
+</footer>
+
+
+<script>
+// ── Nav scroll effect
+const nav = document.getElementById("nav");
+window.addEventListener("scroll", () => {
+  nav.classList.toggle("scrolled", window.scrollY > 40);
+}, { passive: true });
+
+// ── Typed animation
+const words = ["adapts", "responds", "adjusts", "learns"];
+const el    = document.getElementById("typed");
+let wi = 0, ci = 0, deleting = false;
+
+function type() {
+  const word = words[wi];
+  if (!deleting) {
+    el.textContent = word.slice(0, ++ci);
+    if (ci === word.length) { deleting = true; setTimeout(type, 1800); return; }
+  } else {
+    el.textContent = word.slice(0, --ci);
+    if (ci === 0) { deleting = false; wi = (wi + 1) % words.length; }
+  }
+  setTimeout(type, deleting ? 60 : 110);
+}
+setTimeout(type, 800);
+
+// ── Scroll-in animations
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("visible"); observer.unobserve(e.target); }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll(".feat-card, .step, .compare-col").forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>

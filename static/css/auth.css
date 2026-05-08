@@ -1,0 +1,232 @@
+/* ================================================================
+   auth.css  —  Login / Register / Choose-Username pages
+   ================================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  --bg:       #0F1117;
+  --panel:    #1A1D26;
+  --surface:  #232734;
+  --accent:   #4F8CFF;
+  --text:     #F5F7FA;
+  --muted:    #AAB2C0;
+  --danger:   #E5484D;
+  --success:  #19C37D;
+  --border:   rgba(79,140,255,0.18);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ── Animated background ────────────────────────────────── */
+.auth-bg {
+  position: fixed; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse at 20% 50%, rgba(79,140,255,0.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(25,195,125,0.06) 0%, transparent 60%);
+}
+
+.chess-pattern {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(79,140,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,140,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: drift 20s linear infinite;
+}
+
+@keyframes drift { to { background-position: 40px 40px; } }
+
+/* ── Wrapper & Card ─────────────────────────────────────── */
+.auth-wrapper {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px 16px;
+}
+
+.auth-card {
+  width: 100%; max-width: 420px;
+  background: rgba(26,29,38,0.85);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 40px 36px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+  animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Logo ──────────────────────────────────────────────── */
+.auth-logo {
+  display: flex; align-items: center; gap: 12px;
+  justify-content: center; margin-bottom: 24px;
+}
+.auth-logo img { width: 48px; height: 48px; object-fit: contain;
+  filter: drop-shadow(0 0 8px rgba(79,140,255,0.5)); }
+.auth-logo-text { font-family: 'Rajdhani', sans-serif; font-size: 1.5rem; font-weight: 700; }
+.chrono { color: var(--text); }
+.flex   { color: var(--accent); }
+
+/* ── Headings ──────────────────────────────────────────── */
+.auth-title    { font-family: 'Rajdhani', sans-serif; font-size: 1.6rem;
+                 font-weight: 700; text-align: center; margin-bottom: 6px; }
+.auth-subtitle { color: var(--muted); font-size: 0.875rem; text-align: center; margin-bottom: 28px; }
+
+/* ── Form ─────────────────────────────────────────────── */
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 0.8rem; font-weight: 600;
+  color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.auth-input {
+  width: 100%; padding: 12px 16px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text); font-size: 0.95rem; font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+.auth-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,140,255,0.15);
+}
+.auth-input::placeholder { color: var(--muted); }
+
+.input-wrap { position: relative; }
+.input-wrap .auth-input { padding-right: 44px; }
+.eye-btn {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; font-size: 1rem; opacity: 0.6;
+  transition: opacity 0.2s;
+}
+.eye-btn:hover { opacity: 1; }
+
+/* ── Password strength ────────────────────────────────── */
+.password-strength {
+  height: 4px; background: rgba(255,255,255,0.08);
+  border-radius: 4px; margin-top: 8px; overflow: hidden;
+}
+.strength-fill {
+  height: 100%; width: 0; border-radius: 4px;
+  transition: width 0.3s, background 0.3s;
+}
+.strength-label { font-size: 0.75rem; color: var(--muted); margin-top: 4px; display: block; }
+
+/* ── Buttons ──────────────────────────────────────────── */
+.auth-btn {
+  width: 100%; padding: 13px;
+  border: none; border-radius: 10px;
+  font-size: 0.95rem; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: all 0.2s; margin-top: 8px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.auth-btn.primary {
+  background: linear-gradient(135deg, #4F8CFF, #2a5cbf);
+  color: #fff;
+}
+.auth-btn.primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(79,140,255,0.35);
+}
+.auth-btn.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.auth-btn.google {
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,0.12);
+}
+.auth-btn.google:hover {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.2);
+}
+
+/* ── Divider ──────────────────────────────────────────── */
+.auth-divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 20px 0; color: var(--muted); font-size: 0.8rem;
+}
+.auth-divider::before, .auth-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── Error ────────────────────────────────────────────── */
+.auth-error {
+  background: rgba(229,72,77,0.12);
+  border: 1px solid rgba(229,72,77,0.3);
+  border-radius: 8px; padding: 10px 14px;
+  color: #ff6b6b; font-size: 0.875rem;
+  margin-bottom: 16px;
+}
+
+/* ── Footer link ──────────────────────────────────────── */
+.auth-footer { text-align: center; margin-top: 20px;
+  color: var(--muted); font-size: 0.875rem; }
+.auth-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.auth-footer a:hover { text-decoration: underline; }
+
+/* ── Loader spinner ───────────────────────────────────── */
+.btn-loader { animation: spin 0.8s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Username selection extras ────────────────────────── */
+.suggested-box {
+  background: rgba(25,195,125,0.07);
+  border: 1px solid rgba(25,195,125,0.25);
+  border-radius: 14px; padding: 20px;
+  text-align: center; margin-bottom: 8px;
+}
+.suggested-label  { font-size: 0.75rem; color: var(--muted); text-transform: uppercase;
+  letter-spacing: 0.08em; margin-bottom: 8px; }
+.suggested-name   { font-family: 'Rajdhani', sans-serif; font-size: 1.5rem;
+  font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.suggested-status { font-size: 0.85rem; color: var(--success); margin-bottom: 14px; }
+.use-suggested-btn {
+  background: rgba(25,195,125,0.15);
+  border: 1px solid rgba(25,195,125,0.4);
+  color: var(--success); border-radius: 8px;
+  padding: 8px 20px; font-size: 0.875rem; font-weight: 600;
+  cursor: pointer; transition: background 0.2s;
+}
+.use-suggested-btn:hover { background: rgba(25,195,125,0.25); }
+
+.username-status { font-size: 0.82rem; margin-top: 6px; min-height: 18px; }
+.username-status.avail { color: var(--success); }
+.username-status.error { color: var(--danger); }
+.check-spinner { position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  animation: spin 0.7s linear infinite; color: var(--muted); }
+
+/* ── Home button ───────────────────────────────────────── */
+.auth-card { position: relative; }
+
+.home-btn {
+  position: absolute;
+  top: 16px; left: 16px;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+  z-index: 10;
+}
+.home-btn:hover {
+  background: rgba(79,140,255,0.12);
+  border-color: rgba(79,140,255,0.3);
+  color: var(--accent);
+}
+
+/* ── Utility ──────────────────────────────────────────── */
+.hidden { display: none !important; }

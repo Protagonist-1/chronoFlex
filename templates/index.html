@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChronoFlex — Play</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='chessground/chessground.base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='chessground/chessground.brown.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='chessground/chessground.cburnett.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<!-- ── TAB-CLOSE LOGOUT ─────────────────────────────────
+     sendBeacon fires reliably when the tab/window is closed
+     or navigated away from. The server clears the session.
+     Because SESSION_PERMANENT=False, the cookie already
+     dies on browser close — this handles same-session reopen.
+──────────────────────────────────────────────────────── -->
+<script>
+// ── TAB-CLOSE LOGOUT ──────────────────────────────────────────────
+// We only want to clear the session when the user genuinely closes the
+// tab or the entire browser — NOT on page reload or normal navigation.
+//
+// Strategy: set a sessionStorage flag on every keydown/click so we can
+// distinguish a user-initiated reload (keyboard/button) from a cold
+// tab-close.  On pagehide we only fire the beacon when:
+//   • the page is not being BF-cached  (e.persisted === false)
+//   • AND we have NOT detected a reload gesture in the last 2 s
+//   • AND the navigation type is not a reload
+// ——————————————————————————————————————————————
+let _reloadIntent = false;
+
+// F5 / Ctrl+R / Cmd+R → mark as reload
+document.addEventListener("keydown", function(e) {
+  if (e.key === "F5" ||
+      (e.key === "r" && (e.ctrlKey || e.metaKey))) {
+    _reloadIntent = true;
+  }
+}, true);
+
+// In-page reload button clicks (browser toolbar can't be intercepted,
+// but the navigation-type check below covers that case)
+document.addEventListener("click", function(e) {
+  // Clicks that navigate away to the same page
+  const a = e.target.closest("a");
+  if (a && a.href === location.href) _reloadIntent = true;
+}, true);
+
+window.addEventListener("pagehide", function(e) {
+  if (e.persisted) return;   // going into BF cache — not a real close
+
+  // Check Navigation API (Chrome 102+) for reload type
+  try {
+    if (performance.getEntriesByType("navigation")[0]?.type === "reload") return;
+  } catch(_) {}
+
+  if (_reloadIntent) return;  // keyboard / in-page reload detected
+
+  navigator.sendBeacon("/tab-close");
+});
+</script>
+
+<!-- ── TRANSPARENT HEADER ──────────────────────────── -->
+<header class="header">
+  <a class="header-logo" href="/">
+    <img class="logo-img" src="{{ url_for('static', filename='logo.png') }}" alt="ChronoFlex logo">
+    <div class="logo-text">
+      <span class="chrono">Chrono</span><span class="flex">Flex</span><span class="separator"> — </span><span class="sub">Adaptive Chess AI</span>
+    </div>
+  </a>
+
+  <!-- ── User avatar + dropdown ── -->
+  <div class="header-user">
+    <div class="avatar-wrap" id="avatarWrap">
+      <div class="avatar-ring"></div>
+      <div class="avatar-btn" id="avatarBtn" title="{{ session.get('username', 'User') }}">
+        <span class="avatar-letter">{{ session.get('username', 'U')[0].upper() }}</span>
+      </div>
+      <div class="avatar-dropdown" id="avatarDropdown">
+        <div class="dropdown-name">{{ session.get('username', 'User') }}</div>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item" href="/dashboard">
+          <span>📊</span> Dashboard
+        </a>
+        <div class="dropdown-divider"></div>
+        <a class="dropdown-item logout" href="/logout">
+          <span>↩</span> Logout
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── 3-COLUMN LAYOUT ─────────────────────────────── -->
+<div class="page">
+
+  <!-- COL 1: BOARD -->
+  <div class="left">
+    <div id="board" class="chessground board-disabled"></div>
+  </div>
+
+  <!-- COL 2: CONTROLS -->
+  <div class="right">
+
+    <!-- Side -->
+    <div>
+      <div class="section-label">Play as</div>
+      <div class="toggle" id="sideToggle">
+        <div class="toggle-btn active" data-side="white">White</div>
+        <div class="toggle-btn"        data-side="black">Black</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Mode -->
+    <div class="mode-container">
+      <div class="section-label">Mode</div>
+      <div class="mode-toggle" id="modeToggle">
+        <div class="mode-btn active" data-mode="casual">Casual</div>
+        <div class="mode-btn"       data-mode="competitive">Competitive</div>
+      </div>
+    </div>
+
+    <!-- Difficulty -->
+    <div class="difficulty-container" id="difficultyContainer">
+      <div class="section-label">Difficulty</div>
+      <div class="difficulty-toggle" id="difficultyToggle">
+        <div class="difficulty-btn active" data-difficulty="easy">Easy</div>
+        <div class="difficulty-btn"        data-difficulty="medium">Medium</div>
+        <div class="difficulty-btn"        data-difficulty="hard">Hard</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Start -->
+    <button id="startGameBtn" class="start-btn">Start Game</button>
+
+    <!-- Actions -->
+    <div class="game-actions">
+      <button id="newGameBtn">New Game</button>
+      <button id="undoBtn">Undo</button>
+      <button id="resignBtn">Resign</button>
+    </div>
+
+  </div>
+
+  <!-- COL 3: HISTORY -->
+  <div class="history-col">
+    <div class="history-title">Move History</div>
+    <div id="moveHistory" class="history-box"></div>
+  </div>
+
+</div><!-- /page -->
+
+
+<!-- ── GAME OVER OVERLAY ──────────────────────────── -->
+<div id="game-over"></div>
+
+<!-- ── CONFIRM MODAL ──────────────────────────────── -->
+<div id="confirm-modal" class="modal hidden">
+  <div class="modal-card">
+    <h3>Restart Game?</h3>
+    <p>Changing sides will restart the current game.</p>
+    <div class="modal-actions">
+      <button id="cancel-btn">Cancel</button>
+      <button id="confirm-btn">Restart</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── PROMOTION MODAL ─────────────────────────────── -->
+<div id="promotion-modal" class="modal hidden">
+  <div class="modal-card">
+    <h3>Promote Pawn</h3>
+    <div class="promotion-options">
+      <button class="promo-btn" data-piece="q">Queen</button>
+      <button class="promo-btn" data-piece="r">Rook</button>
+      <button class="promo-btn" data-piece="b">Bishop</button>
+      <button class="promo-btn" data-piece="n">Knight</button>
+    </div>
+    <button id="promo-cancel-btn" class="promo-cancel-btn">Cancel Move</button>
+  </div>
+</div>
+
+<!-- ── POST-GAME ANALYSIS OVERLAY ─────────────────── -->
+<div id="analysis-overlay">
+  <div class="analysis-card">
+
+    <button class="analysis-close" id="analysisCloseBtn" aria-label="Close">✕</button>
+
+    <div class="result-header">
+      <span class="result-icon" id="resultIcon">🏆</span>
+      <div class="result-title" id="resultTitle">You Won</div>
+      <div class="result-reason" id="resultReason">by Checkmate</div>
+    </div>
+
+    <div class="info-row">
+      <div class="info-pill">
+        <span class="info-pill-label">Moves Played</span>
+        <span class="info-pill-value" id="infoMoves">—</span>
+      </div>
+      <div class="info-pill">
+        <span class="info-pill-label">You Played</span>
+        <span class="info-pill-value" id="infoSide">—</span>
+      </div>
+      <div class="info-pill">
+        <span class="info-pill-label">Mode</span>
+        <span class="info-pill-value" id="infoMode">—</span>
+      </div>
+      <div class="info-pill" id="infoDifficultyPill">
+        <span class="info-pill-label">Difficulty</span>
+        <span class="info-pill-value" id="infoDifficulty">—</span>
+      </div>
+    </div>
+
+    <div class="analysis-section-title">Player Performance</div>
+    <div class="perf-grid">
+      <div class="perf-card strong">
+        <span class="perf-card-label">Strong Moves</span>
+        <span class="perf-card-value" id="perfStrong">0</span>
+      </div>
+      <div class="perf-card good">
+        <span class="perf-card-label">Good Moves</span>
+        <span class="perf-card-value" id="perfGood">0</span>
+      </div>
+      <div class="perf-card weak">
+        <span class="perf-card-label">Mistakes</span>
+        <span class="perf-card-value" id="perfWeak">0</span>
+      </div>
+      <div class="perf-card blunder">
+        <span class="perf-card-label">Blunders</span>
+        <span class="perf-card-value" id="perfBlunders">0</span>
+      </div>
+      <div class="perf-card checks">
+        <span class="perf-card-label">Checks Given</span>
+        <span class="perf-card-value" id="perfChecks">0</span>
+      </div>
+      <div class="perf-card accuracy">
+        <span class="perf-card-label">Accuracy</span>
+        <span class="perf-card-value" id="perfAccuracy">0%</span>
+        <div class="accuracy-bar-track">
+          <div class="accuracy-bar-fill" id="accuracyBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="analysis-section-title">AI Adaptation Summary</div>
+
+    <div class="adapt-row">
+      <div class="adapt-card">
+        <div class="adapt-card-label">Started</div>
+        <div class="adapt-card-value" id="adaptStart">—%</div>
+      </div>
+      <div class="adapt-card peak">
+        <div class="adapt-card-label">Peak</div>
+        <div class="adapt-card-value" id="adaptPeak">—%</div>
+      </div>
+      <div class="adapt-card">
+        <div class="adapt-card-label">Ended</div>
+        <div class="adapt-card-value" id="adaptEnd">—%</div>
+      </div>
+    </div>
+
+    <div class="adapt-timeline">
+      <div class="adapt-track"></div>
+      <div class="adapt-fill" id="adaptFill"></div>
+      <div class="adapt-dot start" style="left:0%">
+        <span class="adapt-dot-label" id="adaptLabelStart">—%</span>
+      </div>
+      <div class="adapt-dot peak">
+        <span class="adapt-dot-label" id="adaptLabelPeak">—%</span>
+      </div>
+      <div class="adapt-dot end" style="left:100%">
+        <span class="adapt-dot-label" id="adaptLabelEnd">—%</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ── MODE SCRIPT ─────────────────────────────────── -->
+<script>
+window.selectedMode = "casual";
+
+document.querySelectorAll(".mode-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    window.selectedMode = btn.dataset.mode;
+    const dc = document.getElementById("difficultyContainer");
+    dc.style.display = window.selectedMode === "competitive" ? "none" : "block";
+  });
+});
+</script>
+
+<script type="module" src="{{ url_for('static', filename='js/board.js') }}"></script>
+
+<!-- ── AVATAR DROPDOWN TOGGLE ─────────────────────────── -->
+<script>
+(function() {
+  const btn  = document.getElementById("avatarBtn");
+  const drop = document.getElementById("avatarDropdown");
+  if (!btn || !drop) return;
+
+  btn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    drop.classList.toggle("open");
+  });
+
+  // Close when clicking anywhere outside
+  document.addEventListener("click", function(e) {
+    if (!e.target.closest("#avatarWrap")) {
+      drop.classList.remove("open");
+    }
+  });
+
+  // Close on Escape key
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Escape") drop.classList.remove("open");
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+transformers==4.37.0
+torch
+huggingface_hub
+python-chess
+flask
+pymongo
+werkzeug
+google-auth
